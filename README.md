@@ -2,6 +2,32 @@
 
 This repository contains a PyTorch sentiment classifier that trains on audio, text, or both modalities from scratch.
 
+## Architecture and training
+
+The [audio encoder](src/models.py) applies a CNN to 64-bin log-Mel
+spectrograms. [Audio preprocessing](src/audio.py) converts clips to mono,
+resamples to 16 kHz, and pads or trims them to four seconds. Training can enable
+time and frequency masking with `--use_spec_augment`.
+
+The text encoder is a bidirectional LSTM with attention pooling by default;
+`--text_encoder transformer` selects a Transformer encoder. In the combined
+model, a sigmoid gate computed from the text embedding scales the audio features
+before concatenation and classification.
+
+[Training](src/train.py) uses class-weighted cross-entropy, AdamW, gradient
+clipping, and early stopping on validation macro-F1. The inference script
+averages class probabilities when given multiple seed checkpoints. The repository
+contains implementation code; dataset files, trained checkpoints, and measured
+comparison results must be supplied separately.
+
+## Current execution limits
+
+The inference writer and tokenizer need the corrections described in
+[Inference](#inference) before generated predictions can be relied on.
+Dependencies are documented below and currently have no pinned manifest.
+Verify WAV decoding explicitly before training because the audio loader replaces
+loading failures with silence.
+
 ## Setup
 
 Use a virtual environment and install [compatible PyTorch and TorchAudio builds](https://docs.pytorch.org/audio/stable/installation.html) for your platform. For TorchAudio releases that use TorchCodec, follow the linked decoder installation instructions and check that `torchaudio.load` can open one of your WAV files before training.
